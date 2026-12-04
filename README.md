@@ -94,6 +94,76 @@ Lalu izinkan port 5000 di Windows Firewall (Inbound Rule → Port → TCP 5000),
 dari PC lain. Aplikasi sudah memakai server **Waitress** (bukan server bawaan Flask), jadi aman untuk beberapa pengguna sekaligus.
 Ingat bahwa halaman Display bisa dibuka tanpa login oleh siapa pun di jaringan.
 
+## Menjalankan di Linux (server NUC)
+
+Diuji untuk **Ubuntu 24.04 LTS**. Kalau monitor Display dicolok langsung ke NUC, pakai **Ubuntu Desktop**
+(atau Xubuntu yang lebih ringan); kalau NUC hanya jadi server, **Ubuntu Server** cukup.
+
+### 1. Siapkan NUC
+
+1. Instal Ubuntu. Saat instalasi, buat satu user (misalnya `admin`).
+2. Beri NUC **IP tetap**, lewat pengaturan DHCP reservation di router (paling mudah) atau di pengaturan jaringan Ubuntu.
+3. Matikan sleep/suspend otomatis di *Settings → Power* supaya server tidak tidur.
+
+### 2. Pindahkan aplikasi dan datanya
+
+Hentikan aplikasi di PC Windows yang lama dulu, lalu salin **seluruh folder aplikasi** ke NUC
+(misalnya ke `/home/admin/displayproduksi`) lewat flashdisk atau `git clone` + salin data. Yang wajib ikut:
+
+| File/folder | Isi |
+|---|---|
+| `produksi.db` | seluruh data buku, riwayat, akun |
+| `uploads/` | semua file yang pernah diunggah |
+| `.secret_key` | kunci sesi (tersembunyi; kalau tidak ikut, semua orang cukup login ulang) |
+
+Folder `__pycache__/` dan `backup/` tidak perlu disalin.
+
+### 3. Instal
+
+Buka Terminal di folder aplikasi, lalu jalankan:
+
+```
+bash linux/install.sh            # server saja
+bash linux/install.sh --kiosk    # server + Display layar penuh otomatis saat login (NUC dicolok ke monitor)
+```
+
+Script ini memasang Python, dependensi (di folder `venv/`), lalu mendaftarkan aplikasi sebagai **service systemd**
+`pis-produksi`: otomatis jalan saat NUC menyala (tanpa perlu login), otomatis hidup lagi kalau crash, dan bisa diakses
+dari PC lain di `http://<IP-NUC>:5000`. Port 5000 dibuka di firewall `ufw` bila aktif.
+
+Untuk mode `--kiosk`, aktifkan juga **login otomatis** (*Settings → Users → Automatic Login*) supaya Display langsung
+tampil setelah NUC menyala. Browser yang dipakai Chrome atau Chromium (`sudo snap install chromium` bila belum ada).
+
+### Perintah sehari-hari
+
+```
+sudo systemctl status pis-produksi     # cek apakah jalan
+sudo systemctl restart pis-produksi    # restart (misalnya setelah update kode)
+journalctl -u pis-produksi -f          # lihat log
+linux/display-kiosk.sh                 # buka Display manual
+```
+
+Mengisi data demo di Linux: `sudo systemctl stop pis-produksi`, lalu `linux/jalankan.sh --demo`, tekan Ctrl+C,
+lalu `sudo systemctl start pis-produksi`.
+
+### Backup di Linux
+
+```
+linux/backup.sh /media/admin/FLASHDISK/Backup-Produksi
+```
+
+Cara kerjanya sama dengan `backup.bat`. Agar berjalan harian pukul 17.00, jalankan `crontab -e` lalu tambahkan baris:
+
+```
+0 17 * * * /home/admin/displayproduksi/linux/backup.sh /home/admin/Backup-Produksi
+```
+
+**Restore:** `sudo systemctl stop pis-produksi`, salin `produksi.db` dan `uploads/` dari folder backup ke folder
+aplikasi, lalu `sudo systemctl start pis-produksi`.
+
+> Kalau muncul error `$'\r': command not found`, script tersimpan dengan format baris Windows.
+> Perbaiki dengan `sed -i 's/\r$//' linux/*.sh`.
+
 ## Struktur
 
 ```
@@ -105,6 +175,7 @@ static/css, js       tampilan & interaksi
 jalankan.bat         menjalankan server
 display-kiosk.bat    membuka Display layar penuh
 backup.bat           backup database + uploads
+linux/               versi Linux: install.sh (service), jalankan.sh, display-kiosk.sh, backup.sh
 .secret_key          kunci sesi (dibuat otomatis; jangan dibagikan)
 ```
 

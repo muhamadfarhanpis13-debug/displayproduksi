@@ -1,0 +1,2 @@
+# Script Linux harus selalu LF, walau repo di-clone/disalin dari Windows
+*.sh text eol=lf
