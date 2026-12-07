@@ -6,7 +6,7 @@
 {% block content %}
 {% if kiosk %}
 <div class="kiosk-head">
-  <span class="brand__logo brand__logo--sm">PIS</span>
+  <img class="brand__mark" src="{{ url_for('static', filename='img/logo.png') }}" alt="Pustaka Imam Asy-Syafi'i" width="640" height="526">
   <h1 class="page-title">Display Progres</h1>
   <div class="kiosk-clock">
     <div class="kiosk-clock__time" id="clock">{{ diperbarui }}</div>
@@ -54,7 +54,7 @@
         <div class="segbar" aria-label="Tahap {{ b.ke }} dari {{ TAHAP|length }}">
           {% for i in range(TAHAP|length) %}<span class="{{ 'on' if i < b.ke }}"></span>{% endfor %}
         </div>
-        <p class="dp-item__meta">PIC {{ b.pic or '—' }} · tenggat <span class="{{ 'late' if b.status == 'terlambat' }}">{{ b.tenggat|ddmm }}</span></p>
+        <p class="dp-item__meta">Editor {{ b.pic or '—' }} · tenggat <span class="{{ 'late' if b.status == 'terlambat' }}">{{ b.tenggat|ddmm }}</span></p>
       </li>
       {% else %}
       <li class="dp-empty">Belum ada buku berjalan</li>
@@ -78,11 +78,21 @@
     setTimeout(tick, 1000 * (60 - d.getSeconds()));
   })();
 
-  // Bila isi lebih panjang dari layar, gulir pelan ke bawah lalu kembali ke atas
+  // Bila isi lebih panjang dari layar, gulir pelan ke bawah lalu kembali ke atas.
+  // Posisi & arah disimpan agar gulir berlanjut setelah halaman dimuat ulang otomatis.
   (function () {
     var max = document.documentElement.scrollHeight - window.innerHeight;
     if (max <= 4) return;
-    var dir = 1, pause = 0;
+    var kunci = "gulir" + location.search, dir = 1, pause = 0;
+    var simpan = (sessionStorage.getItem(kunci) || "").split(",");
+    history.scrollRestoration = "manual";
+    if (simpan.length === 2) {
+      window.scrollTo(0, +simpan[0]);
+      dir = +simpan[1];
+    }
+    window.addEventListener("pagehide", function () {
+      sessionStorage.setItem(kunci, window.scrollY + "," + dir);
+    });
     setInterval(function () {
       if (pause > 0) { pause--; return; }
       window.scrollBy(0, dir);

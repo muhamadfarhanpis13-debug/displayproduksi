@@ -5,10 +5,10 @@
 <header class="topbar">
   <div class="topbar__inner">
     <a class="topbar__brand" href="{{ url_for('beranda') }}">
-      <span class="brand__logo brand__logo--sm">PIS</span>
+      <img class="brand__mark" src="{{ url_for('static', filename='img/logo.png') }}" alt="Pustaka Imam Asy-Syafi'i" width="640" height="526">
       <span>Sistem Produksi Buku</span>
     </a>
-    <span class="topbar__user">{{ user.nama }}{% if user.role == 'admin' %} <span class="badge badge--admin">Admin</span>{% endif %}</span>
+    <span class="topbar__user">{{ user.nama }}{% if user.role == 'admin' %} <span class="badge badge--admin">Admin</span>{% elif user.role == 'guest' %} <span class="badge">Guest</span>{% endif %}</span>
     <form method="post" action="{{ url_for('logout') }}">
       {{ csrf() }}
       <button class="button button--secondary" type="submit">Keluar</button>
@@ -19,27 +19,29 @@
 <main class="home">
   {{ flashes() }}
   <h1 class="home__title">Assalamu'alaikum, {{ user.nama }}</h1>
-  <p class="page-sub">Pilih menu untuk mulai bekerja.</p>
+  <p class="page-sub">{{ 'Pilih menu untuk mulai bekerja.' if boleh_ubah else 'Akun guest hanya bisa melihat data, tidak bisa mengubahnya.' }}</p>
 
   <div class="menu-grid menu-grid--4">
     <a class="card menu-card" href="{{ url_for('produksi') }}">
       <span class="menu-card__icon">{{ icon('book') }}</span>
       <span class="menu-card__title">Buku dalam Produksi</span>
-      <span class="menu-card__desc">Pantau tahap setiap buku dan ubah statusnya.</span>
+      <span class="menu-card__desc">Pantau tahap setiap buku{{ ' dan ubah statusnya' if boleh_ubah }}.</span>
       <span class="menu-card__go">Buka →</span>
     </a>
     <a class="card menu-card" href="{{ url_for('display') }}">
       <span class="menu-card__icon">{{ icon('monitor') }}</span>
       <span class="menu-card__title">Display Progres</span>
-      <span class="menu-card__desc">Syafii Kids, Darsyafii, Penerjemah, dan PIS dalam satu layar.</span>
+      <span class="menu-card__desc">{{ BAGIAN[:-1]|join(', ') }}, dan {{ BAGIAN[-1] }} dalam satu layar.</span>
       <span class="menu-card__go">Buka →</span>
     </a>
+    {% if boleh_ubah %}
     <a class="card menu-card" href="{{ url_for('buku_tambah') }}">
       <span class="menu-card__icon">{{ icon('plus-circle') }}</span>
       <span class="menu-card__title">Tambah Data Buku</span>
       <span class="menu-card__desc">Daftarkan buku baru ke alur produksi.</span>
       <span class="menu-card__go">Buka →</span>
     </a>
+    {% endif %}
     <a class="card menu-card" href="{{ url_for('selesai') }}">
       <span class="menu-card__icon">{{ icon('book-check') }}</span>
       <span class="menu-card__title">Buku Selesai</span>

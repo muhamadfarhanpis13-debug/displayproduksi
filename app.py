@@ -5,6 +5,7 @@ Lalu buka http://localhost:5000
 """
 import io
 import os
+import re
 import secrets
 import sqlite3
 import sys
@@ -23,12 +24,14 @@ DB_PATH = os.environ.get("PIS_DB", os.path.join(BASE_DIR, "produksi.db"))
 UPLOAD_DIR = os.environ.get("PIS_UPLOADS", os.path.join(BASE_DIR, "uploads"))
 SECRET_FILE = os.path.join(BASE_DIR, ".secret_key")
 
-BAGIAN = ["Syafii Kids", "Darsyafii", "Penerjemah", "PIS"]
+BAGIAN = ["Syafii Kids", "Darsyafii", "Pustaka"]
 # Tahap produksi sesuai wireframe. "Cetak" = siap cetak.
 TAHAP = ["Naskah", "Sunting", "Desain", "Pracetak", "Cetak"]
 # Status arsip: buku yang sudah selesai dicetak disembunyikan dari daftar & display.
 SELESAI = "Selesai"
 SEMUA_TAHAP = TAHAP + [SELESAI]
+# guest = hanya lihat: tidak bisa menambah, mengubah, mengunggah, atau menghapus.
+ROLE = ["admin", "staf", "guest"]
 FOLDER = ["Naskah", "Sampul", "Layout", "PDF Final", "Lainnya"]
 ALLOWED_EXT = {
     "pdf", "doc", "docx", "odt", "rtf", "txt", "md",
@@ -45,8 +48,8 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     nama TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'staf' CHECK (role IN ('admin', 'staf')),
-    bagian TEXT,  -- staf: hanya boleh akses bagian ini; NULL = semua bagian
+    role TEXT NOT NULL DEFAULT 'staf' CHECK (role IN ('admin', 'staf', 'guest')),
+    bagian TEXT,  -- staf/guest: hanya boleh akses bagian ini; NULL = semua bagian
     dibuat TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS buku (
@@ -55,12 +58,13 @@ CREATE TABLE IF NOT EXISTS buku (
     judul TEXT NOT NULL,
     penulis TEXT NOT NULL DEFAULT '',
     bagian TEXT NOT NULL,
-    pic TEXT NOT NULL DEFAULT '',
+    pic TEXT NOT NULL DEFAULT '',  -- di tampilan disebut "Editor"
     tenggat TEXT,
     tahap TEXT NOT NULL,
     catatan TEXT NOT NULL DEFAULT '',
     dibuat TEXT NOT NULL,
-    diubah TEXT NOT NULL
+    diubah TEXT NOT NULL,
+    isbn TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS riwayat_tahap (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -146,8 +150,28 @@ def init_db():
     for tabel in ("users", "file"):
         if "bagian" not in [r[1] for r in db.execute(f"PRAGMA table_info({tabel})")]:
             db.execute(f"ALTER TABLE {tabel} ADD COLUMN bagian TEXT")
+    # Migrasi database lama: tambah kolom ISBN
+    if "isbn" not in [r[1] for r in db.execute("PRAGMA table_info(buku)")]:
+        db.execute("ALTER TABLE buku ADD COLUMN isbn TEXT NOT NULL DEFAULT ''")
+    # Migrasi database lama: izinkan peran guest (batasan CHECK hanya bisa diganti dengan membuat ulang tabel)
+    if "'guest'" not in db.execute("SELECT sql FROM sqlite_master WHERE name = 'users'").fetchone()[0]:
+        db.commit()
+        kolom = "id, username, nama, password_hash, role, bagian, dibuat"
+        tabel_baru = SCHEMA.split("\n);")[0].replace("IF NOT EXISTS users", "users_baru") + "\n)"
+        db.execute("BEGIN IMMEDIATE")
+        db.execute(tabel_baru)
+        db.execute(f"INSERT INTO users_baru ({kolom}) SELECT {kolom} FROM users")
+        # Pertahankan penghitung id agar id akun yang sudah dihapus tidak dipakai ulang
+        db.execute("UPDATE sqlite_sequence SET seq = (SELECT seq FROM sqlite_sequence WHERE name = 'users')"
+                   " WHERE name = 'users_baru'")
+        db.execute("DROP TABLE users")
+        db.execute("ALTER TABLE users_baru RENAME TO users")
+        db.commit()
     db.execute("UPDATE file SET bagian = (SELECT bagian FROM buku WHERE buku.id = file.buku_id)"
                " WHERE bagian IS NULL AND buku_id IS NOT NULL")
+    # Migrasi database lama: bagian PIS berganti nama menjadi Pustaka
+    for tabel in ("users", "buku", "file"):
+        db.execute(f"UPDATE {tabel} SET bagian = 'Pustaka' WHERE bagian = 'PIS'")
     db.execute("CREATE INDEX IF NOT EXISTS idx_buku_bagian ON buku(bagian)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_file_bagian ON file(bagian)")
     if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
@@ -195,12 +219,29 @@ def admin_required(view):
     return wrapped
 
 
+def boleh_ubah():
+    """Guest hanya boleh melihat."""
+    user = current_user()
+    return user is not None and user["role"] in ("admin", "staf")
+
+
+def editor_required(view):
+    @wraps(view)
+    @login_required
+    def wrapped(*args, **kwargs):
+        if not boleh_ubah():
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+
 def bagian_user():
-    """Bagian yang boleh diakses pengguna saat ini, atau None bila boleh semua bagian (admin / staf umum)."""
+    """Bagian yang boleh diakses pengguna saat ini, atau None bila boleh semua bagian (admin / staf & guest umum)."""
     user = current_user()
     if user is None or user["role"] == "admin":
         return None
-    return user["bagian"] if user["bagian"] in BAGIAN else None
+    # Bagian yang sudah dihapus dari BAGIAN tetap membatasi, agar akunnya tidak jadi bisa akses semua
+    return user["bagian"] or None
 
 
 def boleh_bagian(bagian):
@@ -293,6 +334,7 @@ def inject_globals():
         "BAGIAN": BAGIAN,
         "BAGIAN_BOLEH": [bagian_user()] if bagian_user() else BAGIAN,
         "boleh_bagian": boleh_bagian,
+        "boleh_ubah": boleh_ubah(),
         "TAHAP": TAHAP,
         "SELESAI": SELESAI,
         "SEMUA_TAHAP": SEMUA_TAHAP,
@@ -449,11 +491,17 @@ def pengumuman_simpan():
 
 
 # ------------------------------------------------------------------ produksi
+def angka_isbn(s):
+    return s.replace("-", "").replace(" ", "").upper()
+
+
 def _cari(rows, q):
     if not q:
         return rows
     ql = q.lower()
-    return [b for b in rows if any(ql in (b[k] or "").lower() for k in ("judul", "kode", "pic", "penulis"))]
+    qi = angka_isbn(q)  # ISBN dicocokkan tanpa tanda hubung/spasi
+    return [b for b in rows if any(ql in (b[k] or "").lower() for k in ("judul", "kode", "pic", "penulis"))
+            or (qi and qi in angka_isbn(b["isbn"]))]
 
 
 def _daftar_buku(tahap, q):
@@ -567,7 +615,7 @@ def _xlsx_sheet(ws, header, data, lebar, formats):
     ws.append(header)
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
-        cell.fill = PatternFill("solid", fgColor="1F6B4F")
+        cell.fill = PatternFill("solid", fgColor="114E85")
         cell.alignment = Alignment(vertical="center")
     for baris in data:
         ws.append(baris)
@@ -631,15 +679,15 @@ def produksi_export():
     ws.title = "Buku"
     _xlsx_sheet(
         ws,
-        ["Kode", "Judul", "Penulis", "Bagian", "Tahap", "Tahap ke", "Progres", "PIC", "Tenggat", "Status tenggat",
-         "Catatan", "Dibuat", "Terakhir diubah"],
-        [[b["kode"], b["judul"], b["penulis"], b["bagian"], b["tahap"], f"{b['ke']}/{len(TAHAP)}",
+        ["Kode", "Judul", "Penulis", "ISBN", "Bagian", "Tahap", "Tahap ke", "Progres", "Editor", "Tenggat",
+         "Status tenggat", "Catatan", "Dibuat", "Terakhir diubah"],
+        [[b["kode"], b["judul"], b["penulis"], b["isbn"], b["bagian"], b["tahap"], f"{b['ke']}/{len(TAHAP)}",
           b["ke"] / len(TAHAP), b["pic"], _ke_tanggal(b["tenggat"]), fmt_sisa(b), b["catatan"],
           _ke_waktu(b["dibuat"]), _ke_waktu(b["diubah"])] for b in rows],
-        [10, 38, 24, 14, 11, 9, 9, 14, 12, 18, 40, 17, 17],
-        {"G": "0%", "I": "DD/MM/YYYY", "L": "DD/MM/YYYY HH:MM", "M": "DD/MM/YYYY HH:MM"},
+        [10, 38, 24, 20, 14, 11, 9, 9, 14, 12, 18, 40, 17, 17],
+        {"H": "0%", "J": "DD/MM/YYYY", "M": "DD/MM/YYYY HH:MM", "N": "DD/MM/YYYY HH:MM"},
     )
-    _xlsx_merah(ws, "IJ", [i for i, b in enumerate(rows, 2) if b["status"] == "terlambat"])
+    _xlsx_merah(ws, "JK", [i for i, b in enumerate(rows, 2) if b["status"] == "terlambat"])
     _xlsx_riwayat(wb, rows)
     return _xlsx_kirim(wb, "buku-produksi")
 
@@ -656,20 +704,21 @@ def selesai_export():
     ws.title = "Buku Selesai"
     _xlsx_sheet(
         ws,
-        ["Kode", "Judul", "Penulis", "Bagian", "PIC", "Mulai", "Selesai", "Lama (hari)", "Tenggat", "Ketepatan",
-         "Catatan"],
-        [[b["kode"], b["judul"], b["penulis"], b["bagian"], b["pic"], _ke_tanggal(b["dibuat"]), b["tgl_selesai"],
-          b["lama"], _ke_tanggal(b["tenggat"]), fmt_ketepatan(b), b["catatan"]] for b in rows],
-        [10, 38, 24, 14, 14, 12, 12, 11, 12, 18, 40],
-        {"F": "DD/MM/YYYY", "G": "DD/MM/YYYY", "I": "DD/MM/YYYY"},
+        ["Kode", "Judul", "Penulis", "ISBN", "Bagian", "Editor", "Mulai", "Selesai", "Lama (hari)", "Tenggat",
+         "Ketepatan", "Catatan"],
+        [[b["kode"], b["judul"], b["penulis"], b["isbn"], b["bagian"], b["pic"], _ke_tanggal(b["dibuat"]),
+          b["tgl_selesai"], b["lama"], _ke_tanggal(b["tenggat"]), fmt_ketepatan(b), b["catatan"]] for b in rows],
+        [10, 38, 24, 20, 14, 14, 12, 12, 11, 12, 18, 40],
+        {"G": "DD/MM/YYYY", "H": "DD/MM/YYYY", "J": "DD/MM/YYYY"},
     )
-    _xlsx_merah(ws, "J", [i for i, b in enumerate(rows, 2) if (b["telat"] or 0) > 0])
+    _xlsx_merah(ws, "K", [i for i, b in enumerate(rows, 2) if (b["telat"] or 0) > 0])
     _xlsx_riwayat(wb, rows)
     return _xlsx_kirim(wb, "buku-selesai")
 
 
 def _form_buku():
-    f = {k: request.form.get(k, "").strip() for k in ["kode", "judul", "penulis", "bagian", "pic", "tenggat", "tahap", "catatan"]}
+    f = {k: request.form.get(k, "").strip() for k in
+         ["kode", "judul", "penulis", "isbn", "bagian", "pic", "tenggat", "tahap", "catatan"]}
     errors = []
     if not f["tahap"]:
         f["tahap"] = TAHAP[0]
@@ -681,6 +730,9 @@ def _form_buku():
         errors.append("Pilih bagian.")
     if f["tahap"] not in SEMUA_TAHAP:
         errors.append("Pilih tahap.")
+    isbn = angka_isbn(f["isbn"])
+    if isbn and not re.fullmatch(r"[0-9]{13}|[0-9]{9}[0-9X]", isbn):
+        errors.append("ISBN harus 13 angka (atau 10 untuk ISBN lama). Kosongkan bila belum ada.")
     if f["tenggat"]:
         try:
             date.fromisoformat(f["tenggat"])
@@ -690,10 +742,11 @@ def _form_buku():
 
 
 @app.route("/tambah", methods=["GET", "POST"])
-@login_required
+@editor_required
 def buku_tambah():
     """Wizard 3 langkah: 1. Isi data → 2. Periksa → 3. Selesai."""
-    kosong = {"judul": "", "penulis": "", "bagian": bagian_user() or "", "pic": "", "tenggat": "", "tahap": TAHAP[0], "catatan": ""}
+    kosong = {"judul": "", "penulis": "", "isbn": "", "bagian": bagian_user() or "", "pic": "", "tenggat": "",
+              "tahap": TAHAP[0], "catatan": ""}
     if request.method == "GET":
         return render_template("tambah.html", active="tambah", step=1, b=kosong, errors=[])
 
@@ -710,12 +763,13 @@ def buku_tambah():
             return render_template("tambah.html", active="tambah", step=2, b=f,
                                    errors=["Centang “Data sudah saya periksa dan benar” sebelum menyimpan."])
         db = get_db()
+        db.execute("BEGIN IMMEDIATE")  # kunci dulu agar kode otomatis tidak bentrok saat disimpan bersamaan
         now = now_str()
         cur = db.execute(
-            "INSERT INTO buku (kode, judul, penulis, bagian, pic, tenggat, tahap, catatan, dibuat, diubah)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO buku (kode, judul, penulis, bagian, pic, tenggat, tahap, catatan, dibuat, diubah, isbn)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (kode_otomatis(db), f["judul"], f["penulis"], f["bagian"], f["pic"], f["tenggat"] or None,
-             f["tahap"], f["catatan"], now, now),
+             f["tahap"], f["catatan"], now, now, f["isbn"]),
         )
         catat_tahap(db, cur.lastrowid, None, f["tahap"], "Buku ditambahkan")
         db.commit()
@@ -749,7 +803,7 @@ def buku_detail(buku_id):
 
 
 @app.route("/produksi/<int:buku_id>/edit", methods=["GET", "POST"])
-@login_required
+@editor_required
 def buku_edit(buku_id):
     db = get_db()
     lama = _get_buku(buku_id)
@@ -765,10 +819,10 @@ def buku_edit(buku_id):
             f["id"] = buku_id
             return render_template("buku_form.html", active="produksi", b=f)
         db.execute(
-            "UPDATE buku SET kode=?, judul=?, penulis=?, bagian=?, pic=?, tenggat=?, tahap=?, catatan=?, diubah=?"
+            "UPDATE buku SET kode=?, judul=?, penulis=?, bagian=?, pic=?, tenggat=?, tahap=?, catatan=?, diubah=?, isbn=?"
             " WHERE id = ?",
             (f["kode"], f["judul"], f["penulis"], f["bagian"], f["pic"], f["tenggat"] or None,
-             f["tahap"], f["catatan"], now_str(), buku_id),
+             f["tahap"], f["catatan"], now_str(), f["isbn"], buku_id),
         )
         if f["bagian"] != lama["bagian"]:
             db.execute("UPDATE file SET bagian = ? WHERE buku_id = ?", (f["bagian"], buku_id))
@@ -781,7 +835,7 @@ def buku_edit(buku_id):
 
 
 @app.post("/produksi/<int:buku_id>/tahap")
-@login_required
+@editor_required
 def buku_tahap(buku_id):
     db = get_db()
     b = _get_buku(buku_id)
@@ -846,7 +900,7 @@ def file_list():
 
 
 @app.post("/file/unggah")
-@login_required
+@editor_required
 def file_unggah():
     db = get_db()
     folder = request.form.get("folder", "")
@@ -965,7 +1019,7 @@ def pengguna():
             flash("Username dan nama wajib diisi.", "error")
         elif len(pw) < 6:
             flash("Kata sandi minimal 6 karakter.", "error")
-        elif role not in ("admin", "staf"):
+        elif role not in ROLE:
             flash("Peran tidak valid.", "error")
         elif bagian and bagian not in BAGIAN:
             flash("Bagian tidak valid.", "error")
@@ -974,7 +1028,7 @@ def pengguna():
         else:
             db.execute("INSERT INTO users (username, nama, password_hash, role, bagian, dibuat) VALUES (?,?,?,?,?,?)",
                        (username, nama, generate_password_hash(pw), role,
-                        bagian if role == "staf" and bagian else None, now_str()))
+                        bagian if role != "admin" and bagian else None, now_str()))
             db.commit()
             flash(f"Akun {username} dibuat.", "ok")
         return redirect(url_for("pengguna"))
@@ -990,7 +1044,7 @@ def pengguna_bagian(user_id):
         flash("Bagian tidak valid.", "error")
     else:
         db = get_db()
-        db.execute("UPDATE users SET bagian = ? WHERE id = ? AND role = 'staf'", (bagian or None, user_id))
+        db.execute("UPDATE users SET bagian = ? WHERE id = ? AND role != 'admin'", (bagian or None, user_id))
         db.commit()
         flash("Bagian pengguna diperbarui.", "ok")
     return redirect(url_for("pengguna"))
@@ -1063,14 +1117,14 @@ def seed_demo():
         ("Fiqih Ibadah Praktis", "Dr. Hasan Basri", "Darsyafii", "Budi", 9, "Sunting"),
         ("Tafsir Juz Amma", "KH. Abdullah", "Darsyafii", "Budi", 2, "Cetak"),
         ("Sirah Nabawiyah Ringkas", "Tim Darsyafii", "Darsyafii", "Laila", -1, "Desain"),
-        ("Bulughul Maram", "Ibnu Hajar", "Penerjemah", "Fajar", 30, "Naskah"),
-        ("Adab Penuntut Ilmu", "Imam An-Nawawi", "Penerjemah", "Fajar", 14, "Sunting"),
-        ("Riyadhus Shalihin Jilid 1", "Imam An-Nawawi", "Penerjemah", "Laila", 18, "Sunting"),
-        ("Katalog Produk 2027", "Tim PIS", "PIS", "Andi", 4, "Pracetak"),
-        ("Profil Perusahaan PIS", "Tim PIS", "PIS", "Andi", 10, "Desain"),
-        ("Kalender Hijriah 1448", "Tim PIS", "PIS", "Andi", 1, "Cetak"),
-        ("Panduan Tajwid", "Tim PIS", "PIS", "Dewi", 20, "Sunting"),
-        ("Hadits Arbain", "Imam An-Nawawi", "Penerjemah", "Fajar", -20, SELESAI),
+        ("Bulughul Maram", "Ibnu Hajar", "Darsyafii", "Fajar", 30, "Naskah"),
+        ("Adab Penuntut Ilmu", "Imam An-Nawawi", "Darsyafii", "Fajar", 14, "Sunting"),
+        ("Riyadhus Shalihin Jilid 1", "Imam An-Nawawi", "Darsyafii", "Laila", 18, "Sunting"),
+        ("Katalog Produk 2027", "Tim Pustaka", "Pustaka", "Andi", 4, "Pracetak"),
+        ("Profil Perusahaan PIS", "Tim Pustaka", "Pustaka", "Andi", 10, "Desain"),
+        ("Kalender Hijriah 1448", "Tim Pustaka", "Pustaka", "Andi", 1, "Cetak"),
+        ("Panduan Tajwid", "Tim Pustaka", "Pustaka", "Dewi", 20, "Sunting"),
+        ("Hadits Arbain", "Imam An-Nawawi", "Darsyafii", "Fajar", -20, SELESAI),
     ]
     admin = db.execute("SELECT id, nama FROM users WHERE role = 'admin' ORDER BY id LIMIT 1").fetchone()
     for i, (judul, penulis, bagian, pic, hari, tahap) in enumerate(contoh, 1):

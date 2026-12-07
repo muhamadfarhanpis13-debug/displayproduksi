@@ -15,7 +15,7 @@ command -v xset >/dev/null && { xset s off; xset -dpms; xset s noblank; } 2>/dev
 for b in google-chrome google-chrome-stable chromium chromium-browser; do
   if command -v "$b" >/dev/null; then
     exec "$b" --kiosk --noerrdialogs --disable-session-crashed-bubble --no-first-run \
-      --user-data-dir="$HOME/.config/pis-display" "$URL"
+      --password-store=basic --user-data-dir="$HOME/pis-display" "$URL"  # bukan folder tersembunyi: Chromium snap tidak bisa menulis ke sana
   fi
 done
 

@@ -54,7 +54,7 @@
     <label class="search">
       {{ icon('search') }}
       <span class="sr-only">Cari</span>
-      <input class="field__input" type="search" name="q" value="{{ f.q }}" placeholder="Cari judul, kode, atau PIC">
+      <input class="field__input" type="search" name="q" value="{{ f.q }}" placeholder="Cari judul, ISBN, atau editor">
     </label>
   </form>
 </div>
@@ -64,7 +64,7 @@
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>Kode</th><th>Judul Buku</th><th class="hide-sm">PIC</th><th>Selesai</th><th class="hide-sm">Lama</th><th>Ketepatan</th><th class="actions"><span class="sr-only">Aksi</span></th></tr>
+        <tr><th>Kode</th><th>Judul Buku</th><th class="hide-sm">Editor</th><th>Selesai</th><th class="hide-sm">Lama</th><th>Ketepatan</th><th class="actions"><span class="sr-only">Aksi</span></th></tr>
       </thead>
       <tbody>
         {% for b in buku %}
@@ -82,6 +82,7 @@
                   title="Tenggat {{ b.tenggat|ddmm(true) }}">{{ b|ketepatan }}</span>
           </td>
           <td class="actions">
+            {% if boleh_ubah %}
             <form method="post" action="{{ url_for('buku_tahap', buku_id=b.id) }}">
               {{ csrf() }}
               <input type="hidden" name="next" value="{{ request.full_path }}">
@@ -94,6 +95,7 @@
                 </select>
               </label>
             </form>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}
@@ -104,7 +106,7 @@
   <div class="empty">
     {{ icon('book-check') }}
     <p class="empty__title">{{ 'Tidak ada buku yang cocok' if f.bagian or f.tahun or f.q else 'Belum ada buku selesai' }}</p>
-    <p>{% if f.bagian or f.tahun or f.q %}Coba ubah filter atau kata pencarian.{% else %}Di <a class="link" href="{{ url_for('produksi') }}">Buku dalam Produksi</a>, ubah tahap buku ke <strong>Selesai</strong> saat buku sudah jadi.{% endif %}</p>
+    <p>{% if f.bagian or f.tahun or f.q %}Coba ubah filter atau kata pencarian.{% elif boleh_ubah %}Di <a class="link" href="{{ url_for('produksi') }}">Buku dalam Produksi</a>, ubah tahap buku ke <strong>Selesai</strong> saat buku sudah jadi.{% endif %}</p>
   </div>
   {% endif %}
 </section>

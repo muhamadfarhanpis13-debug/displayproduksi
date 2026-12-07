@@ -2,7 +2,7 @@
 {% block title %}Galat {{ kode }}{% endblock %}
 {% block body %}
 <main class="error-page">
-  <div class="brand__logo">PIS</div>
+  <img class="brand__logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Pustaka Imam Asy-Syafi'i — Penerbit Penebar Sunnah" width="640" height="526">
   <div class="error-page__code">{{ kode }}</div>
   <p class="muted">{{ pesan }}</p>
   <a class="button button--primary" href="{{ url_for('beranda') }}">Kembali ke beranda</a>

@@ -16,13 +16,17 @@
         <label class="field__label" for="judul">Judul buku *</label>
         <input class="field__input" id="judul" name="judul" value="{{ b.judul }}" required>
       </div>
+      <div class="field span-2">
+        <label class="field__label" for="penulis">Penulis / penerjemah</label>
+        <input class="field__input" id="penulis" name="penulis" value="{{ b.penulis }}">
+      </div>
       <div class="field">
         <label class="field__label" for="kode">Kode *</label>
         <input class="field__input" id="kode" name="kode" value="{{ b.kode }}" required>
       </div>
       <div class="field">
-        <label class="field__label" for="penulis">Penulis / penerjemah</label>
-        <input class="field__input" id="penulis" name="penulis" value="{{ b.penulis }}">
+        <label class="field__label" for="isbn">ISBN (opsional)</label>
+        <input class="field__input" id="isbn" name="isbn" value="{{ b.isbn }}" maxlength="20" placeholder="978-...">
       </div>
       <div class="field">
         <label class="field__label" for="bagian">Bagian *</label>
@@ -37,7 +41,7 @@
         </select>
       </div>
       <div class="field">
-        <label class="field__label" for="pic">PIC</label>
+        <label class="field__label" for="pic">Editor</label>
         <input class="field__input" id="pic" name="pic" value="{{ b.pic }}">
       </div>
       <div class="field">

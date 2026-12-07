@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Akun saya</h1>
-    <p class="page-sub">{{ user.nama }} · {{ user.username }} · {{ user.role|capitalize }} · {{ ('Bagian ' ~ user.bagian) if user.role == 'staf' and user.bagian else 'Semua bagian' }}</p>
+    <p class="page-sub">{{ user.nama }} · {{ user.username }} · {{ user.role|capitalize }} · {{ ('Bagian ' ~ user.bagian) if user.role != 'admin' and user.bagian else 'Semua bagian' }}</p>
   </div>
 </div>
 

@@ -19,7 +19,7 @@ cd "$APP_DIR"
   || { echo "Gagal menyalin database."; exit 1; }
 
 if [ -d uploads ]; then
-  cp -a uploads "$DEST/uploads" || { echo "Gagal menyalin folder uploads."; exit 1; }
+  cp -r --preserve=timestamps uploads "$DEST/uploads" || { echo "Gagal menyalin folder uploads."; exit 1; }
 fi
 
 echo "Backup selesai: $DEST"

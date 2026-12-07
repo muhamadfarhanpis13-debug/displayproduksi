@@ -31,6 +31,7 @@
                 <select class="select input-sm" name="bagian" aria-label="Akses bagian {{ u.username }}" data-autosubmit>
                   <option value="" {{ 'selected' if not u.bagian }}>Semua bagian</option>
                   {% for bg in BAGIAN %}<option value="{{ bg }}" {{ 'selected' if u.bagian == bg }}>Hanya {{ bg }}</option>{% endfor %}
+                  {% if u.bagian and u.bagian not in BAGIAN %}<option value="" selected disabled>{{ u.bagian }} (sudah dihapus)</option>{% endif %}
                 </select>
               </form>
               {% endif %}
@@ -87,6 +88,7 @@
         <label class="field__label" for="role">Peran</label>
         <select class="select" id="role" name="role">
           <option value="staf">Staf — tambah &amp; ubah buku dan file</option>
+          <option value="guest">Guest — hanya lihat, tidak bisa mengubah</option>
           <option value="admin">Admin — juga hapus data &amp; kelola pengguna</option>
         </select>
       </div>
@@ -96,7 +98,7 @@
           <option value="">Semua bagian</option>
           {% for bg in BAGIAN %}<option value="{{ bg }}">Hanya {{ bg }}</option>{% endfor %}
         </select>
-        <span class="field__hint">Staf yang dibatasi hanya bisa melihat dan mengubah buku &amp; file bagiannya. Admin selalu semua bagian.</span>
+        <span class="field__hint">Staf dan guest yang dibatasi hanya bisa membuka buku &amp; file bagiannya. Admin selalu semua bagian.</span>
       </div>
       <button class="button button--primary button--block" type="submit">{{ icon('plus') }} Buat akun</button>
     </form>

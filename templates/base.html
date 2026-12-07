@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · Sistem Produksi Buku</title>
-  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='img/ikon.png') }}" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,7 +17,7 @@
 <div class="shell">
   <aside class="sidebar">
     <a class="sidebar__brand" href="{{ url_for('beranda') }}">
-      <span class="brand__logo brand__logo--sm">PIS</span>
+      <img class="brand__mark" src="{{ url_for('static', filename='img/logo.png') }}" alt="Pustaka Imam Asy-Syafi'i" width="640" height="526">
       <span>Produksi Buku</span>
     </a>
     <nav class="nav" aria-label="Menu utama">
@@ -25,7 +25,9 @@
       <a class="nav__item {{ 'is-active' if active == 'produksi' }}" href="{{ url_for('produksi') }}" title="Buku dalam Produksi">{{ icon('book') }}<span>Buku dalam Produksi</span></a>
       <a class="nav__item {{ 'is-active' if active == 'selesai' }}" href="{{ url_for('selesai') }}" title="Buku Selesai">{{ icon('book-check') }}<span>Buku Selesai</span></a>
       <a class="nav__item {{ 'is-active' if active == 'display' }}" href="{{ url_for('display') }}" title="Display">{{ icon('monitor') }}<span>Display</span></a>
+      {% if boleh_ubah %}
       <a class="nav__item {{ 'is-active' if active == 'tambah' }}" href="{{ url_for('buku_tambah') }}" title="Tambah Data">{{ icon('plus-circle') }}<span>Tambah Data</span></a>
+      {% endif %}
       {% if user.role == 'admin' %}
       <a class="nav__item {{ 'is-active' if active == 'pengguna' }}" href="{{ url_for('pengguna') }}" title="Kelola Pengguna">{{ icon('users') }}<span>Kelola Pengguna</span></a>
       {% endif %}

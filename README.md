@@ -1,6 +1,6 @@
 # Sistem Produksi Buku — PT PIS
 
-Web app lokal untuk memantau produksi buku (Syafii Kids, Darsyafii, Penerjemah, PIS).
+Web app lokal untuk memantau produksi buku (Syafii Kids, Darsyafii, Pustaka).
 Program berjalan di satu PC, data disimpan di file `produksi.db` (SQLite), dan dibuka lewat browser di
 **http://localhost:5000**. Tidak perlu hosting atau internet. Satu-satunya yang butuh internet adalah font Inter;
 tanpa internet, tampilan otomatis memakai font sistem.
@@ -26,11 +26,13 @@ Persentase per bagian = rata-rata tahap semua buku aktif di bagian itu (Naskah 2
 Daftar tahap, bagian, dan folder bisa diubah di bagian atas `app.py` (`TAHAP`, `BAGIAN`, `FOLDER`).
 
 **Peran:** *Staf* bisa menambah dan mengubah buku serta mengunggah file, tetapi tidak bisa menghapus.
+*Guest* hanya bisa melihat: membuka daftar, detail, riwayat, mengunduh file, dan ekspor Excel, tanpa bisa mengubah apa pun
+(selain kata sandinya sendiri). Cocok untuk pimpinan.
 *Admin* bisa semuanya, termasuk menghapus buku/file, mengubah pengumuman, dan mengelola pengguna.
 
-**Akses per bagian:** di menu *Pengguna*, staf bisa dibatasi ke satu bagian (misalnya "Hanya Darsyafii").
-Staf itu hanya melihat dan mengubah buku dan file bagiannya: Buku dalam Produksi, Tambah Data, detail, File.
-Staf dengan pilihan "Semua bagian" dan semua admin bisa mengakses seluruh bagian.
+**Akses per bagian:** di menu *Pengguna*, staf dan guest bisa dibatasi ke satu bagian (misalnya "Hanya Darsyafii").
+Akun itu hanya bisa membuka buku dan file bagiannya: Buku dalam Produksi, Tambah Data, detail, File.
+Staf dan guest dengan pilihan "Semua bagian" dan semua admin bisa mengakses seluruh bagian.
 Halaman Display tetap menampilkan semua bagian sebagai ringkasan, tetapi judul buku bagian lain tidak bisa diklik.
 
 **Display untuk monitor:** buka `http://localhost:5000/display?kiosk=1`. Mode ini tampil tanpa sidebar,
@@ -48,8 +50,8 @@ membesar sesuai lebar layar, menampilkan jam, dan menggulir pelan bila daftarnya
 
 ```
 py app.py            # jalankan normal
-py app.py --demo     # isi 15 buku contoh (jika belum ada buku) + 4 akun staf demo per bagian:
-                     # syafiikids, darsyafii, penerjemah, pis — kata sandi demo123
+py app.py --demo     # isi 15 buku contoh (jika belum ada buku) + 3 akun staf demo per bagian:
+                     # syafiikids, darsyafii, pustaka — kata sandi demo123
 ```
 
 Atau klik dua kali **`jalankan.bat`**. Buka http://localhost:5000.
@@ -65,7 +67,8 @@ Saat pertama kali jalan, database dibuat otomatis beserta akun:
 2. Tab *Triggers* → *New* → **At log on**.
 3. Tab *Actions* → *New* → Program: path lengkap ke `jalankan.bat`; *Start in*: folder aplikasi ini.
 4. Untuk monitor Display, buat task kedua dengan action **`display-kiosk.bat`**. Script ini menunggu server siap,
-   lalu membuka Chrome (atau Edge) layar penuh di `/display?kiosk=1`. Tutup dengan **Alt+F4**.
+   lalu membuka Chrome (atau Edge) layar penuh di `/display?kiosk=1`. Kalau ada layar kedua (TV, mode *Extend*), Display dibuka di sana.
+   Tutup dengan klik layar Display lalu **Alt+F4**.
 
 Interval muat ulang Display bisa diatur lewat URL, misalnya `http://localhost:5000/display?kiosk=1&refresh=30`.
 
@@ -96,7 +99,7 @@ Ingat bahwa halaman Display bisa dibuka tanpa login oleh siapa pun di jaringan.
 
 ## Menjalankan di Linux (server NUC)
 
-Diuji untuk **Ubuntu 24.04 LTS**. Kalau monitor Display dicolok langsung ke NUC, pakai **Ubuntu Desktop**
+Dibuat untuk **Ubuntu 24.04 LTS** (belum diuji di perangkat NUC). Kalau monitor Display dicolok langsung ke NUC, pakai **Ubuntu Desktop**
 (atau Xubuntu yang lebih ringan); kalau NUC hanya jadi server, **Ubuntu Server** cukup.
 
 ### 1. Siapkan NUC
@@ -182,7 +185,7 @@ linux/               versi Linux: install.sh (service), jalankan.sh, display-kio
 ### Tabel database
 
 - `users`: akun login (kata sandi di-hash), peran, dan bagian yang boleh diakses.
-- `buku`: kode, judul, penulis, bagian, PIC, tenggat, tahap, catatan.
+- `buku`: kode, judul, penulis, ISBN (opsional), bagian, editor (kolom `pic`), tenggat, tahap, catatan.
 - `riwayat_tahap`: setiap perubahan tahap, siapa yang mengubah, kapan, dan catatannya.
 - `file`: nama asli, folder, buku terkait, bagian, ukuran, pengunggah, dan nama file di `uploads/`.
 - `pengaturan`: isi pengumuman di Beranda.
