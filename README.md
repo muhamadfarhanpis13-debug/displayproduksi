@@ -66,9 +66,11 @@ Saat pertama kali jalan, database dibuat otomatis beserta akun:
 1. Buka **Task Scheduler** → *Create Task…*
 2. Tab *Triggers* → *New* → **At log on**.
 3. Tab *Actions* → *New* → Program: path lengkap ke `jalankan.bat`; *Start in*: folder aplikasi ini.
-4. Untuk monitor Display, buat task kedua dengan action **`display-kiosk.bat`**. Script ini menunggu server siap,
-   lalu membuka Chrome (atau Edge) layar penuh di `/display?kiosk=1`. Kalau ada layar kedua (TV, mode *Extend*), Display dibuka di sana.
-   Tutup dengan klik layar Display lalu **Alt+F4**.
+
+`jalankan.bat` sekaligus membuka Display setelah server siap (lewat **`display-kiosk.bat`**). Kalau ada layar kedua
+(TV, mode *Extend*), Display tampil layar penuh di sana dengan Chrome (atau Edge). Kalau hanya ada satu layar, Display
+dibuka sebagai tab browser biasa. Tutup layar penuh dengan klik layar Display lalu **Alt+F4**; buka lagi dengan
+menjalankan `display-kiosk.bat`.
 
 Interval muat ulang Display bisa diatur lewat URL, misalnya `http://localhost:5000/display?kiosk=1&refresh=30`.
 
@@ -175,7 +177,7 @@ produksi.db          database SQLite (dibuat otomatis)
 uploads/             file yang diunggah, per folder (Naskah, Sampul, ...)
 templates/           halaman HTML (Jinja)
 static/css, js       tampilan & interaksi
-jalankan.bat         menjalankan server
+jalankan.bat         menjalankan server + membuka Display
 display-kiosk.bat    membuka Display layar penuh
 backup.bat           backup database + uploads
 linux/               versi Linux: install.sh (service), jalankan.sh, display-kiosk.sh, backup.sh

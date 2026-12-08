@@ -5,6 +5,8 @@ cd /d "%~dp0"
 title Sistem Produksi Buku
 rem 0.0.0.0 = bisa dibuka dari PC lain di jaringan kantor. Hapus baris ini agar hanya bisa dari PC ini.
 set HOST=0.0.0.0
+rem Buka Display otomatis setelah server siap. Hapus baris ini kalau tidak diperlukan.
+start "Display" /min cmd /c .\display-kiosk.bat otomatis
 py app.py
 if errorlevel 1 (
   echo.
