@@ -1,14 +1,22 @@
-{% extends "base.html" %}
-{% from "_macros.html" import icon, csrf, flashes %}
-{% block title %}Beranda{% endblock %}
-{% block body %}
+{% extends "base.html" %} {% from "_macros.html" import icon, csrf, flashes %}
+{% block title %}Beranda{% endblock %} {% block body %}
 <header class="topbar">
   <div class="topbar__inner">
     <a class="topbar__brand" href="{{ url_for('beranda') }}">
-      <img class="brand__mark" src="{{ url_for('static', filename='img/logo.png') }}" alt="Pustaka Imam Asy-Syafi'i" width="640" height="526">
+      <img
+        class="brand__mark"
+        src="{{ url_for('static', filename='img/logo.png') }}"
+        alt="Pustaka Imam Asy-Syafi'i"
+        width="640"
+        height="526"
+      />
       <span>Sistem Produksi Buku</span>
     </a>
-    <span class="topbar__user">{{ user.nama }}{% if user.role == 'admin' %} <span class="badge badge--admin">Admin</span>{% elif user.role == 'guest' %} <span class="badge">Guest</span>{% endif %}</span>
+    <span class="topbar__user"
+      >{{ user.nama }}{% if user.role == 'admin' %}
+      <span class="badge badge--admin">Admin</span>{% elif user.role == 'guest'
+      %} <span class="badge">Guest</span>{% endif %}</span
+    >
     <form method="post" action="{{ url_for('logout') }}">
       {{ csrf() }}
       <button class="button button--secondary" type="submit">Keluar</button>
@@ -18,20 +26,29 @@
 
 <main class="home">
   {{ flashes() }}
-  <h1 class="home__title">Assalamu'alaikum, {{ user.nama }}</h1>
-  <p class="page-sub">{{ 'Pilih menu untuk mulai bekerja.' if boleh_ubah else 'Akun guest hanya bisa melihat data, tidak bisa mengubahnya.' }}</p>
+  <h1 class="home__title">{{ user.nama }}</h1>
+  <p class="page-sub">
+    {{ 'Pilih menu untuk mulai bekerja.' if boleh_ubah else 'Akun guest hanya
+    bisa melihat data, tidak bisa mengubahnya.' }}
+  </p>
 
   <div class="menu-grid menu-grid--4">
     <a class="card menu-card" href="{{ url_for('produksi') }}">
       <span class="menu-card__icon">{{ icon('book') }}</span>
       <span class="menu-card__title">Buku dalam Produksi</span>
-      <span class="menu-card__desc">Pantau tahap setiap buku{{ ' dan ubah statusnya' if boleh_ubah }}.</span>
+      <span class="menu-card__desc"
+        >Pantau tahap setiap buku{{ ' dan ubah statusnya' if boleh_ubah
+        }}.</span
+      >
       <span class="menu-card__go">Buka →</span>
     </a>
     <a class="card menu-card" href="{{ url_for('display') }}">
       <span class="menu-card__icon">{{ icon('monitor') }}</span>
       <span class="menu-card__title">Display Progres</span>
-      <span class="menu-card__desc">{{ BAGIAN[:-1]|join(', ') }}, dan {{ BAGIAN[-1] }} dalam satu layar.</span>
+      <span class="menu-card__desc"
+        >{{ BAGIAN[:-1]|join(', ') }}, dan {{ BAGIAN[-1] }} dalam satu
+        layar.</span
+      >
       <span class="menu-card__go">Buka →</span>
     </a>
     {% if boleh_ubah %}
@@ -45,9 +62,21 @@
     <a class="card menu-card" href="{{ url_for('selesai') }}">
       <span class="menu-card__icon">{{ icon('book-check') }}</span>
       <span class="menu-card__title">Buku Selesai</span>
-      <span class="menu-card__desc">Daftar buku yang sudah jadi beserta lama produksinya.</span>
+      <span class="menu-card__desc"
+        >Daftar buku yang sudah jadi beserta lama produksinya.</span
+      >
       <span class="menu-card__go">Buka →</span>
     </a>
+    {% if boleh_ubah %}
+    <a class="card menu-card" href="{{ url_for('isbn_kode') }}">
+      <span class="menu-card__icon">{{ icon('edit') }}</span>
+      <span class="menu-card__title">ISBN &amp; Kode Buku</span>
+      <span class="menu-card__desc"
+        >Isi atau ubah ISBN dan kode asli buku.</span
+      >
+      <span class="menu-card__go">Buka →</span>
+    </a>
+    {% endif %}
   </div>
 
   {% if user.role == 'admin' %}
@@ -56,13 +85,18 @@
     <a class="card menu-card" href="{{ url_for('pengguna') }}">
       <span class="menu-card__icon">{{ icon('users') }}</span>
       <span class="menu-card__title">Kelola Pengguna</span>
-      <span class="menu-card__desc">Buat akun, atur akses bagian, reset kata sandi.</span>
+      <span class="menu-card__desc"
+        >Buat akun, atur akses bagian, reset kata sandi.</span
+      >
       <span class="menu-card__go">Buka →</span>
     </a>
     <a class="card menu-card" href="{{ url_for('file_list') }}">
       <span class="menu-card__icon">{{ icon('folder') }}</span>
       <span class="menu-card__title">File</span>
-      <span class="menu-card__desc">Semua file naskah, sampul, layout, dan PDF final.</span>
+      <span class="menu-card__desc"
+        >{{ 'Semua file naskah, sampul, layout, dan PDF final.' if UNGGAH_AKTIF
+        else 'Coming soon. Unggah file belum bisa digunakan.' }}</span
+      >
       <span class="menu-card__go">Buka →</span>
     </a>
   </div>
@@ -70,42 +104,65 @@
 
   <section class="card notice">
     {{ icon('info') }}
-    <div style="flex:1; min-width:0">
+    <div style="flex: 1; min-width: 0">
       <div class="notice__title">Pengumuman</div>
       {% if pengumuman.nilai %}
       <p class="notice__text">{{ pengumuman.nilai }}</p>
-      {% if pengumuman.diubah %}<p class="notice__meta">Diperbarui {{ pengumuman.diubah|tgl(true) }} oleh {{ pengumuman.oleh }}</p>{% endif %}
-      {% else %}
+      {% if pengumuman.diubah %}
+      <p class="notice__meta">
+        Diperbarui {{ pengumuman.diubah|tgl(true) }} oleh {{ pengumuman.oleh }}
+      </p>
+      {% endif %} {% else %}
       <p class="notice__text muted">Belum ada pengumuman.</p>
       {% endif %}
     </div>
     {% if user.role == 'admin' %}
-    <button class="button button--ghost button--sm notice__edit" type="button" data-dialog="ubah-pengumuman">{{ icon('edit') }} Ubah</button>
+    <button
+      class="button button--ghost button--sm notice__edit"
+      type="button"
+      data-dialog="ubah-pengumuman"
+    >
+      {{ icon('edit') }} Ubah
+    </button>
     {% endif %}
   </section>
 
-  <p class="small muted" style="margin-top:16px">
-    Menu lain: <a class="link" href="{{ url_for('file_list') }}">File</a>
-    {% if user.role == 'admin' %} · <a class="link" href="{{ url_for('pengguna') }}">Pengguna</a>{% endif %}
-    · <a class="link" href="{{ url_for('akun') }}">Akun saya</a>
+  <p class="small muted" style="margin-top: 16px">
+    Menu lain: <a class="link" href="{{ url_for('file_list') }}">File</a> {% if
+    user.role == 'admin' %} ·
+    <a class="link" href="{{ url_for('pengguna') }}">Pengguna</a>{% endif %} ·
+    <a class="link" href="{{ url_for('akun') }}">Akun saya</a>
   </p>
 </main>
 
 {% if user.role == 'admin' %}
 <dialog id="ubah-pengumuman">
-  <form class="dialog__body" method="post" action="{{ url_for('pengumuman_simpan') }}">
+  <form
+    class="dialog__body"
+    method="post"
+    action="{{ url_for('pengumuman_simpan') }}"
+  >
     {{ csrf() }}
     <h2 class="dialog__title">Ubah pengumuman</h2>
     <div class="field">
       <label class="field__label" for="isi">Isi pengumuman</label>
-      <textarea class="textarea" id="isi" name="isi" rows="4" placeholder="Misalnya jadwal rapat atau tenggat cetak minggu ini">{{ pengumuman.nilai }}</textarea>
+      <textarea
+        class="textarea"
+        id="isi"
+        name="isi"
+        rows="4"
+        placeholder="Misalnya jadwal rapat atau tenggat cetak minggu ini"
+      >
+{{ pengumuman.nilai }}</textarea
+      >
       <span class="field__hint">Kosongkan untuk menghapus pengumuman.</span>
     </div>
     <div class="form-actions">
-      <button class="button button--secondary" type="button" data-close>Batal</button>
+      <button class="button button--secondary" type="button" data-close>
+        Batal
+      </button>
       <button class="button button--primary" type="submit">Simpan</button>
     </div>
   </form>
 </dialog>
-{% endif %}
-{% endblock %}
+{% endif %} {% endblock %}

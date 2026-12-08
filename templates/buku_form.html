@@ -21,12 +21,20 @@
         <input class="field__input" id="penulis" name="penulis" value="{{ b.penulis }}">
       </div>
       <div class="field">
-        <label class="field__label" for="kode">Kode *</label>
+        <label class="field__label" for="kode">Kode produksi *</label>
         <input class="field__input" id="kode" name="kode" value="{{ b.kode }}" required>
+      </div>
+      <div class="field">
+        <label class="field__label" for="kode_buku">Kode asli buku (opsional)</label>
+        <input class="field__input" id="kode_buku" name="kode_buku" value="{{ b.kode_buku }}" maxlength="40">
       </div>
       <div class="field">
         <label class="field__label" for="isbn">ISBN (opsional)</label>
         <input class="field__input" id="isbn" name="isbn" value="{{ b.isbn }}" maxlength="20" placeholder="978-...">
+      </div>
+      <div class="field">
+        <label class="field__label" for="cetakan">Cetakan ke (opsional)</label>
+        <input class="field__input" id="cetakan" name="cetakan" type="number" min="1" max="999" step="1" inputmode="numeric" value="{{ b.cetakan or '' }}" placeholder="Mis. 1">
       </div>
       <div class="field">
         <label class="field__label" for="bagian">Bagian *</label>

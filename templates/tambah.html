@@ -24,13 +24,17 @@
         <label class="field__label" for="judul">Judul buku *</label>
         <input class="field__input" id="judul" name="judul" value="{{ b.judul }}" placeholder="Tulis judul lengkap" required autofocus>
       </div>
-      <div class="field">
+      <div class="field span-2">
         <label class="field__label" for="penulis">Penulis / penerjemah</label>
         <input class="field__input" id="penulis" name="penulis" value="{{ b.penulis }}" placeholder="Nama penulis atau penerjemah">
       </div>
       <div class="field">
         <label class="field__label" for="isbn">ISBN (opsional)</label>
         <input class="field__input" id="isbn" name="isbn" value="{{ b.isbn }}" maxlength="20" placeholder="978-...">
+      </div>
+      <div class="field">
+        <label class="field__label" for="cetakan">Cetakan ke (opsional)</label>
+        <input class="field__input" id="cetakan" name="cetakan" type="number" min="1" max="999" step="1" inputmode="numeric" value="{{ b.cetakan or '' }}" placeholder="Mis. 1">
       </div>
       <div class="field">
         <label class="field__label" for="bagian">Bagian *</label>
@@ -67,7 +71,7 @@
   {% elif step == 2 %}
   <form class="card card--pad" method="post" action="{{ url_for('buku_tambah') }}">
     {{ csrf() }}
-    {% for k in ['judul', 'penulis', 'isbn', 'bagian', 'tahap', 'pic', 'tenggat', 'catatan'] %}
+    {% for k in ['judul', 'penulis', 'isbn', 'cetakan', 'bagian', 'tahap', 'pic', 'tenggat', 'catatan'] %}
     <input type="hidden" name="{{ k }}" value="{{ b[k] or '' }}">
     {% endfor %}
     <p class="muted" style="margin-bottom:16px">Pastikan data di bawah sudah benar sebelum disimpan.</p>
@@ -75,6 +79,7 @@
       <tr><th scope="row">Judul buku</th><td>{{ b.judul }}</td></tr>
       <tr><th scope="row">Penulis</th><td>{{ b.penulis or '—' }}</td></tr>
       <tr><th scope="row">ISBN</th><td>{{ b.isbn or '—' }}</td></tr>
+      <tr><th scope="row">Cetakan ke</th><td>{{ b.cetakan or '—' }}</td></tr>
       <tr><th scope="row">Bagian</th><td>{{ b.bagian }}</td></tr>
       <tr><th scope="row">Tahap awal</th><td>{{ b.tahap }}</td></tr>
       <tr><th scope="row">Editor</th><td>{{ b.pic or '—' }}</td></tr>

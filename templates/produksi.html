@@ -55,7 +55,7 @@
                 {{ tahap_badge(b.tahap) }}{{ icon('chevron-down') }}
                 <select name="tahap" aria-label="Ubah tahap {{ b.judul }}" data-autosubmit>
                   {% for t in TAHAP %}<option value="{{ t }}" {{ 'selected' if b.tahap == t }}>{{ t }}</option>{% endfor %}
-                  <option value="{{ SELESAI }}">{{ SELESAI }} (buku sudah jadi)</option>
+                  <option value="{{ SELESAI }}">{{ SELESAI }}</option>
                 </select>
               </label>
             </form>

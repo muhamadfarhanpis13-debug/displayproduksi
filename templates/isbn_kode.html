@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}ISBN & Kode Buku{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">ISBN &amp; Kode Buku</h1>
+    <p class="page-sub">Isi atau ubah ISBN dan kode asli buku. Kode produksi tidak ikut berubah.</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <nav class="pills" aria-label="Filter kelengkapan">
+    <a class="pill {{ 'is-active' if not semua }}" href="{{ url_for('isbn_kode', q=q or None) }}">Belum lengkap <span class="pill__n">{{ n_belum }}</span></a>
+    <a class="pill {{ 'is-active' if semua }}" href="{{ url_for('isbn_kode', tampil='semua', q=q or None) }}">Semua buku <span class="pill__n">{{ n_semua }}</span></a>
+  </nav>
+  <form class="search" method="get" action="{{ url_for('isbn_kode') }}" role="search">
+    {% if semua %}<input type="hidden" name="tampil" value="semua">{% endif %}
+    {{ icon('search') }}
+    <label class="sr-only" for="q">Cari</label>
+    <input class="field__input" id="q" type="search" name="q" value="{{ q }}" placeholder="Cari judul, kode, atau ISBN">
+  </form>
+</div>
+
+{% if errors %}
+<ul class="form-errors" role="alert" style="margin-bottom:16px">{% for e in errors %}<li>{{ e }}</li>{% endfor %}<li>Belum ada yang disimpan. Perbaiki dulu, lalu simpan lagi.</li></ul>
+{% endif %}
+
+{% if buku %}
+<form method="post" action="{{ url_for('isbn_kode', tampil='semua' if semua else None, q=q or None) }}">
+  {{ csrf() }}
+  <section class="card table-card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th class="hide-sm">Kode Produksi</th><th>Judul Buku</th><th>Kode Asli Buku</th><th>ISBN</th></tr>
+        </thead>
+        <tbody>
+          {% for b in buku %}
+          <tr>
+            <td class="nowrap hide-sm">{{ b.kode }}</td>
+            <td>
+              <a class="judul" href="{{ url_for('buku_detail', buku_id=b.id) }}">{{ b.judul }}</a>
+              <div class="sub">{{ b.bagian }} · {{ b.tahap }}{% if b.cetakan %} · cetakan ke-{{ b.cetakan }}{% endif %}</div>
+              <input type="hidden" name="id" value="{{ b.id }}">
+              <input type="hidden" name="kode_buku_lama_{{ b.id }}" value="{{ b.kode_buku_lama if b.kode_buku_lama is defined else b.kode_buku }}">
+              <input type="hidden" name="isbn_lama_{{ b.id }}" value="{{ b.isbn_lama if b.isbn_lama is defined else b.isbn }}">
+            </td>
+            <td><input class="field__input input-sm" style="min-width:130px" name="kode_buku_{{ b.id }}" value="{{ b.kode_buku }}" maxlength="40" aria-label="Kode asli buku {{ b.judul }}"></td>
+            <td><input class="field__input input-sm" style="min-width:180px{{ '; border-color:var(--color-danger)' if b.salah }}" name="isbn_{{ b.id }}" value="{{ b.isbn }}" maxlength="20" placeholder="978-..." aria-label="ISBN {{ b.judul }}" {{ 'aria-invalid=true' if b.salah }}></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="form-actions" style="position:sticky; bottom:0; padding:16px 0; background:var(--color-bg)">
+    <button class="button button--primary" type="submit">Simpan perubahan</button>
+  </div>
+</form>
+{% else %}
+<section class="card table-card">
+  <div class="empty">
+    {{ icon('book-check') }}
+    <p class="empty__title">{{ 'Tidak ada buku yang cocok' if q else 'Belum ada buku' if not n_semua else 'Semua buku sudah lengkap' }}</p>
+    <p>{% if q %}Coba ubah kata pencarian{{ ' atau pilih Semua buku' if not semua }}.{% elif n_semua %}Pilih <strong>Semua buku</strong> untuk mengubah data yang sudah terisi.{% endif %}</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

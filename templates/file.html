@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, csrf %}
+{% from "_macros.html" import icon, csrf, unggah_segera %}
 {% block title %}File{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -8,10 +8,13 @@
     <p class="page-sub">Naskah, sampul, layout, dan PDF final — tersimpan di folder <code>uploads/</code></p>
   </div>
   <div class="page-actions">
-    {% if boleh_ubah %}<button class="button button--primary" type="button" data-dialog="unggah">{{ icon('upload') }} Unggah file</button>{% endif %}
+    {% if boleh_ubah and UNGGAH_AKTIF %}<button class="button button--primary" type="button" data-dialog="unggah">{{ icon('upload') }} Unggah file</button>{% endif %}
   </div>
 </div>
 
+{% if not UNGGAH_AKTIF %}<div style="margin-bottom:20px">{{ unggah_segera() }}</div>{% endif %}
+
+{% if UNGGAH_AKTIF or total %}
 <nav class="tabs" aria-label="Folder">
   <a class="tab {{ 'is-active' if not f.folder }}" href="{{ url_for('file_list', q=f.q, buku=f.buku) }}">{{ icon('folder', 'tab__icon') }} Semua <span class="tab__n">{{ total }}</span></a>
   {% for fd in FOLDER %}
@@ -76,12 +79,13 @@
   <div class="empty">
     {{ icon('folder') }}
     <p class="empty__title">Belum ada file</p>
-    {% if boleh_ubah %}<p>Klik <strong>Unggah file</strong> untuk menambahkan naskah, sampul, atau PDF.</p>{% endif %}
+    {% if boleh_ubah and UNGGAH_AKTIF %}<p>Klik <strong>Unggah file</strong> untuk menambahkan naskah, sampul, atau PDF.</p>{% endif %}
   </div>
   {% endif %}
 </section>
+{% endif %}
 
-{% if boleh_ubah %}
+{% if boleh_ubah and UNGGAH_AKTIF %}
 <dialog id="unggah">
   <form class="dialog__body" method="post" action="{{ url_for('file_unggah') }}" enctype="multipart/form-data">
     {{ csrf() }}

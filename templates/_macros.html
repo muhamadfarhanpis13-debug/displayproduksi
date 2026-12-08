@@ -50,3 +50,11 @@
 {% endif %}
 {% endwith %}
 {%- endmacro %}
+
+{% macro unggah_segera() %}
+<div class="dropzone dropzone--off" aria-disabled="true">
+  {{ icon('upload') }}
+  <strong>Coming soon</strong>
+  <span class="small">Unggah file belum bisa digunakan.</span>
+</div>
+{% endmacro %}

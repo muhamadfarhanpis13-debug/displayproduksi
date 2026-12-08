@@ -22,7 +22,7 @@
                 <div><div class="judul">{{ u.nama }}{% if u.id == user.id %} <span class="muted small">(Anda)</span>{% endif %}</div><div class="sub">{{ u.username }}</div></div>
               </div>
             </td>
-            <td><span class="badge {{ 'badge--admin' if u.role == 'admin' }}">{{ u.role|capitalize }}</span></td>
+            <td><span class="badge {{ 'badge--admin' if u.role == 'admin' }}">{{ u.role|capitalize }}</span>{% if u.password_hash == NONAKTIF %} <span class="badge badge--terlambat">Nonaktif</span>{% endif %}</td>
             <td>
               {% if u.role == 'admin' %}<span class="muted">Semua bagian</span>
               {% else %}

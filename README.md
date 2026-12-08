@@ -14,7 +14,8 @@ Tampilan mengikuti wireframe Figma "Wireframe UI UX PIS".
 | **Login** | Masuk dengan akun internal. "Ingat saya" menyimpan sesi 30 hari. |
 | **Beranda** | Salam, 3 menu (Buku dalam Produksi, Display Progres, Tambah Data Buku), dan Pengumuman. Admin bisa mengubah pengumuman. |
 | **Buku dalam Produksi** | Daftar buku aktif dengan filter tahap (pill) dan pencarian. Tahap diubah langsung dari kolom Tahap dan tercatat otomatis di riwayat. Pilih **Selesai (arsipkan)** untuk memindahkan buku ke arsip. Tombol **Ekspor Excel** mengunduh daftar yang sedang tampil (sesuai filter) ke file `.xlsx`, dengan sheet *Buku* dan *Riwayat Tahap*. |
-| **Tambah Data** | Wizard 3 langkah: Isi data → Periksa (wajib centang) → Selesai. Kode dibuat otomatis (`PIS-001`, `PIS-002`, ...). |
+| **Tambah Data** | Wizard 3 langkah: Isi data → Periksa (wajib centang) → Selesai. Kode dibuat otomatis sesuai bagian: Syafii Kids `SYK-001`, Darsyafii `DAR-001`, Pustaka `PIS-001`, dan seterusnya. |
+| **ISBN & Kode Buku** | Isi atau ubah ISBN dan kode asli buku untuk banyak buku sekaligus, termasuk buku selesai. Kode asli buku terpisah dari kode produksi (`SYK-001` dst.). |
 | **Display Progres** | Satu kolom per bagian: persentase progres, jumlah buku berjalan & siap cetak, progres 5 tahap tiap buku. Muat ulang otomatis tiap 60 detik. |
 | **Detail buku** *(klik judul)* | Info lengkap, ubah tahap + catatan, riwayat tahap (siapa & kapan), unggah/unduh file, edit, hapus. |
 | **File** | Semua file per folder (Naskah, Sampul, Layout, PDF Final, Lainnya), unggah banyak file sekaligus, lihat/unduh/hapus. |
@@ -23,7 +24,10 @@ Tampilan mengikuti wireframe Figma "Wireframe UI UX PIS".
 
 Tahap produksi: **Naskah → Sunting → Desain → Pracetak → Cetak** (Cetak = siap cetak), ditambah status arsip **Selesai**.
 Persentase per bagian = rata-rata tahap semua buku aktif di bagian itu (Naskah 20%, Sunting 40%, ... Cetak 100%).
-Daftar tahap, bagian, dan folder bisa diubah di bagian atas `app.py` (`TAHAP`, `BAGIAN`, `FOLDER`).
+Daftar tahap, bagian, dan folder bisa diubah di bagian atas `app.py` (`TAHAP`, `BAGIAN`, `KODE_BAGIAN`, `FOLDER`).
+
+**Unggah file sedang dimatikan** (tampil "Coming soon") sampai storage memadai. Untuk mengaktifkannya, ubah `UNGGAH_AKTIF`
+di bagian atas `app.py` menjadi `True`, lalu restart aplikasi.
 
 **Peran:** *Staf* bisa menambah dan mengubah buku serta mengunggah file, tetapi tidak bisa menghapus.
 *Guest* hanya bisa melihat: membuka daftar, detail, riwayat, mengunduh file, dan ekspor Excel, tanpa bisa mengubah apa pun
@@ -187,7 +191,7 @@ linux/               versi Linux: install.sh (service), jalankan.sh, display-kio
 ### Tabel database
 
 - `users`: akun login (kata sandi di-hash), peran, dan bagian yang boleh diakses.
-- `buku`: kode, judul, penulis, ISBN (opsional), bagian, editor (kolom `pic`), tenggat, tahap, catatan.
+- `buku`: kode (kode produksi), kode asli buku (`kode_buku`), judul, penulis, ISBN (opsional), cetakan ke (opsional), bagian, editor (kolom `pic`), tenggat, tahap, catatan.
 - `riwayat_tahap`: setiap perubahan tahap, siapa yang mengubah, kapan, dan catatannya.
 - `file`: nama asli, folder, buku terkait, bagian, ukuran, pengunggah, dan nama file di `uploads/`.
 - `pengaturan`: isi pengumuman di Beranda.

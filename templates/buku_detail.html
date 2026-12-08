@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, chip, tahap_badge, csrf %}
+{% from "_macros.html" import icon, chip, tahap_badge, csrf, unggah_segera %}
 {% block title %}{{ b.judul }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -18,8 +18,10 @@
   <div class="stack">
     <section class="card card--pad">
       <dl class="detail-grid">
-        <div><dt>Kode</dt><dd>{{ b.kode }}</dd></div>
+        <div><dt>Kode produksi</dt><dd>{{ b.kode }}</dd></div>
+        <div><dt>Kode asli buku</dt><dd>{{ b.kode_buku or '—' }}</dd></div>
         <div><dt>ISBN</dt><dd>{{ b.isbn or '—' }}</dd></div>
+        <div><dt>Cetakan ke</dt><dd>{{ b.cetakan or '—' }}</dd></div>
         <div><dt>Bagian</dt><dd>{{ chip(b.bagian) }}</dd></div>
         <div><dt>Editor</dt><dd>{{ b.pic or '—' }}</dd></div>
         <div><dt>Tenggat</dt><dd>{{ b.tenggat|ddmm(true) }}{% if b.tenggat %} <span class="{{ 'late' if b.status == 'terlambat' else 'muted' }} small">· {{ b|sisa }}</span>{% endif %}</dd></div>
@@ -38,9 +40,11 @@
     <section class="card">
       <div class="card__head">
         <h2 class="card__title">File buku ini</h2>
-        <a class="link" href="{{ url_for('file_list', buku=b.id) }}">Buka di menu File</a>
+        {% if UNGGAH_AKTIF or files %}<a class="link" href="{{ url_for('file_list', buku=b.id) }}">Buka di menu File</a>{% endif %}
       </div>
-      {% if boleh_ubah %}
+      {% if not UNGGAH_AKTIF %}
+      <div class="card__body">{{ unggah_segera() }}</div>
+      {% elif boleh_ubah %}
       <div class="card__body">
         <form method="post" action="{{ url_for('file_unggah') }}" enctype="multipart/form-data" class="stack" style="gap:12px">
           {{ csrf() }}
