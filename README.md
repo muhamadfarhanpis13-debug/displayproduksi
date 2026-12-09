@@ -1,4 +1,4 @@
-# Sistem Produksi Buku — PT PIS
+# Sistem Produksi Buku — PIS
 
 Web app lokal untuk memantau produksi buku (Syafii Kids, Darsyafii, Pustaka).
 Program berjalan di satu PC, data disimpan di file `produksi.db` (SQLite), dan dibuka lewat browser di
