@@ -32,7 +32,8 @@ di bagian atas `app.py` menjadi `True`, lalu restart aplikasi.
 **Peran:** *Staf* bisa menambah dan mengubah buku serta mengunggah file, tetapi tidak bisa menghapus.
 *Guest* hanya bisa melihat: membuka daftar, detail, riwayat, mengunduh file, dan ekspor Excel, tanpa bisa mengubah apa pun
 (selain kata sandinya sendiri). Cocok untuk pimpinan.
-*Admin* bisa semuanya, termasuk menghapus buku/file, mengubah pengumuman, dan mengelola pengguna.
+*Admin* juga bisa menghapus buku/file, mengubah pengumuman, dan mengelola akun staf & guest.
+*Super Admin* bisa semuanya, termasuk membuat, mereset, dan menghapus akun admin.
 
 **Akses per bagian:** di menu *Pengguna*, staf dan guest bisa dibatasi ke satu bagian (misalnya "Hanya Darsyafii").
 Akun itu hanya bisa membuka buku dan file bagiannya: Buku dalam Produksi, Tambah Data, detail, File.

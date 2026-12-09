@@ -33,7 +33,8 @@ TAHAP = ["Naskah", "Sunting", "Desain", "Pracetak", "Cetak"]
 SELESAI = "Selesai"
 SEMUA_TAHAP = TAHAP + [SELESAI]
 # guest = hanya lihat: tidak bisa menambah, mengubah, mengunggah, atau menghapus.
-ROLE = ["admin", "staf", "guest"]
+ROLE = {"superadmin": "Super Admin", "admin": "Admin", "staf": "Staf", "guest": "Guest"}
+ADMIN = ("superadmin", "admin")  # hanya super admin yang boleh mengelola akun dengan peran ini
 FOLDER = ["Naskah", "Sampul", "Layout", "PDF Final", "Lainnya"]
 # Unggah file dimatikan (tampil "Coming soon") sampai storage memadai. Ubah ke True untuk mengaktifkan.
 UNGGAH_AKTIF = False
@@ -56,7 +57,7 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     nama TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'staf' CHECK (role IN ('admin', 'staf', 'guest')),
+    role TEXT NOT NULL DEFAULT 'staf' CHECK (role IN ('superadmin', 'admin', 'staf', 'guest')),
     bagian TEXT,  -- staf/guest: hanya boleh akses bagian ini; NULL = semua bagian
     dibuat TEXT NOT NULL
 );
@@ -169,8 +170,8 @@ def init_db():
     # Migrasi database lama: tambah kolom kode asli buku
     if "kode_buku" not in [r[1] for r in db.execute("PRAGMA table_info(buku)")]:
         db.execute("ALTER TABLE buku ADD COLUMN kode_buku TEXT NOT NULL DEFAULT ''")
-    # Migrasi database lama: izinkan peran guest (batasan CHECK hanya bisa diganti dengan membuat ulang tabel)
-    if "'guest'" not in db.execute("SELECT sql FROM sqlite_master WHERE name = 'users'").fetchone()[0]:
+    # Migrasi database lama: izinkan peran guest dan superadmin (batasan CHECK hanya bisa diganti dengan membuat ulang tabel)
+    if "'superadmin'" not in db.execute("SELECT sql FROM sqlite_master WHERE name = 'users'").fetchone()[0]:
         db.commit()
         kolom = "id, username, nama, password_hash, role, bagian, dibuat"
         tabel_baru = SCHEMA.split("\n);")[0].replace("IF NOT EXISTS users", "users_baru") + "\n)"
@@ -193,9 +194,13 @@ def init_db():
     if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         db.execute(
             "INSERT INTO users (username, nama, password_hash, role, dibuat) VALUES (?,?,?,?,?)",
-            ("admin", "Administrator", generate_password_hash("admin123"), "admin", now_str()),
+            ("admin", "Administrator", generate_password_hash("admin123"), "superadmin", now_str()),
         )
         print(" * Akun awal dibuat -> username: admin  kata sandi: admin123 (segera ganti!)")
+    # Database lama belum punya super admin: admin aktif yang paling dulu dibuat dinaikkan
+    if not db.execute("SELECT 1 FROM users WHERE role = 'superadmin'").fetchone():
+        db.execute("UPDATE users SET role = 'superadmin' WHERE id ="
+                   " (SELECT MIN(id) FROM users WHERE role = 'admin' AND password_hash != ?)", (NONAKTIF,))
     db.commit()
     db.close()
 
@@ -229,7 +234,7 @@ def admin_required(view):
     @wraps(view)
     @login_required
     def wrapped(*args, **kwargs):
-        if current_user()["role"] != "admin":
+        if current_user()["role"] not in ADMIN:
             abort(403)
         return view(*args, **kwargs)
     return wrapped
@@ -238,7 +243,7 @@ def admin_required(view):
 def boleh_ubah():
     """Guest hanya boleh melihat."""
     user = current_user()
-    return user is not None and user["role"] in ("admin", "staf")
+    return user is not None and user["role"] in (*ADMIN, "staf")
 
 
 def editor_required(view):
@@ -254,7 +259,7 @@ def editor_required(view):
 def bagian_user():
     """Bagian yang boleh diakses pengguna saat ini, atau None bila boleh semua bagian (admin / staf & guest umum)."""
     user = current_user()
-    if user is None or user["role"] == "admin":
+    if user is None or user["role"] in ADMIN:
         return None
     # Bagian yang sudah dihapus dari BAGIAN tetap membatasi, agar akunnya tidak jadi bisa akses semua
     return user["bagian"] or None
@@ -357,6 +362,8 @@ def inject_globals():
         "FOLDER": FOLDER,
         "UNGGAH_AKTIF": UNGGAH_AKTIF,
         "NONAKTIF": NONAKTIF,
+        "ROLE": ROLE,
+        "ADMIN": ADMIN,
         "today": date.today(),
     }
 
@@ -1070,6 +1077,22 @@ def display():
 
 
 # ------------------------------------------------------------------ pengguna
+def boleh_kelola(target):
+    """Super admin mengelola semua akun; admin hanya akun staf dan guest, serta akunnya sendiri."""
+    user = current_user()
+    return user["role"] == "superadmin" or target["role"] not in ADMIN or target["id"] == user["id"]
+
+
+def akun_dikelola(user_id):
+    """Akun yang akan diubah; 404 bila tidak ada, 403 bila di luar wewenang."""
+    target = get_db().execute("SELECT id, role FROM users WHERE id = ?", (user_id,)).fetchone()
+    if target is None:
+        abort(404)
+    if not boleh_kelola(target):
+        abort(403)
+    return target
+
+
 @app.route("/pengguna", methods=["GET", "POST"])
 @admin_required
 def pengguna():
@@ -1086,6 +1109,8 @@ def pengguna():
             flash("Kata sandi minimal 6 karakter.", "error")
         elif role not in ROLE:
             flash("Peran tidak valid.", "error")
+        elif role in ADMIN and current_user()["role"] != "superadmin":
+            flash("Hanya super admin yang bisa membuat akun admin.", "error")
         elif bagian and bagian not in BAGIAN:
             flash("Bagian tidak valid.", "error")
         elif db.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
@@ -1093,12 +1118,12 @@ def pengguna():
         else:
             db.execute("INSERT INTO users (username, nama, password_hash, role, bagian, dibuat) VALUES (?,?,?,?,?,?)",
                        (username, nama, generate_password_hash(pw), role,
-                        bagian if role != "admin" and bagian else None, now_str()))
+                        bagian if role not in ADMIN and bagian else None, now_str()))
             db.commit()
             flash(f"Akun {username} dibuat.", "ok")
         return redirect(url_for("pengguna"))
-    users = db.execute("SELECT * FROM users ORDER BY role, nama").fetchall()
-    return render_template("pengguna.html", active="pengguna", users=users)
+    users = db.execute("SELECT * FROM users ORDER BY role != 'superadmin', role, nama").fetchall()
+    return render_template("pengguna.html", active="pengguna", users=users, boleh_kelola=boleh_kelola)
 
 
 @app.post("/pengguna/<int:user_id>/bagian")
@@ -1109,7 +1134,7 @@ def pengguna_bagian(user_id):
         flash("Bagian tidak valid.", "error")
     else:
         db = get_db()
-        db.execute("UPDATE users SET bagian = ? WHERE id = ? AND role != 'admin'", (bagian or None, user_id))
+        db.execute("UPDATE users SET bagian = ? WHERE id = ? AND role NOT IN ('superadmin', 'admin')", (bagian or None, user_id))
         db.commit()
         flash("Bagian pengguna diperbarui.", "ok")
     return redirect(url_for("pengguna"))
@@ -1118,6 +1143,7 @@ def pengguna_bagian(user_id):
 @app.post("/pengguna/<int:user_id>/reset")
 @admin_required
 def pengguna_reset(user_id):
+    akun_dikelola(user_id)
     pw = request.form.get("password", "")
     if len(pw) < 6:
         flash("Kata sandi baru minimal 6 karakter.", "error")
@@ -1132,19 +1158,14 @@ def pengguna_reset(user_id):
 @app.post("/pengguna/<int:user_id>/hapus")
 @admin_required
 def pengguna_hapus(user_id):
+    akun_dikelola(user_id)
     db = get_db()
     if user_id == current_user()["id"]:
         flash("Tidak bisa menghapus akun sendiri.", "error")
     else:
-        target = db.execute("SELECT role, password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
-        admins = db.execute("SELECT COUNT(*) FROM users WHERE role = 'admin' AND password_hash != ?",
-                            (NONAKTIF,)).fetchone()[0]
-        if target and target["role"] == "admin" and target["password_hash"] != NONAKTIF and admins <= 1:
-            flash("Harus ada minimal satu admin.", "error")
-        else:
-            db.execute("DELETE FROM users WHERE id = ?", (user_id,))
-            db.commit()
-            flash("Akun dihapus.", "ok")
+        db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        db.commit()
+        flash("Akun dihapus.", "ok")
     return redirect(url_for("pengguna"))
 
 
@@ -1192,7 +1213,7 @@ def seed_demo():
         ("Panduan Tajwid", "Tim Pustaka", "Pustaka", "Dewi", 20, "Sunting"),
         ("Hadits Arbain", "Imam An-Nawawi", "Darsyafii", "Fajar", -20, SELESAI),
     ]
-    admin = db.execute("SELECT id, nama FROM users WHERE role = 'admin' ORDER BY id LIMIT 1").fetchone()
+    admin = db.execute("SELECT id, nama FROM users WHERE role IN ('superadmin', 'admin') ORDER BY id LIMIT 1").fetchone()
     for i, (judul, penulis, bagian, pic, hari, tahap) in enumerate(contoh, 1):
         dibuat = (datetime.now() - timedelta(days=30 - i)).strftime("%Y-%m-%d %H:%M:%S")
         cur = db.execute(

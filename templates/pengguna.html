@@ -22,9 +22,9 @@
                 <div><div class="judul">{{ u.nama }}{% if u.id == user.id %} <span class="muted small">(Anda)</span>{% endif %}</div><div class="sub">{{ u.username }}</div></div>
               </div>
             </td>
-            <td><span class="badge {{ 'badge--admin' if u.role == 'admin' }}">{{ u.role|capitalize }}</span>{% if u.password_hash == NONAKTIF %} <span class="badge badge--terlambat">Nonaktif</span>{% endif %}</td>
+            <td><span class="badge {{ 'badge--admin' if u.role in ADMIN }}">{{ ROLE[u.role] }}</span>{% if u.password_hash == NONAKTIF %} <span class="badge badge--terlambat">Nonaktif</span>{% endif %}</td>
             <td>
-              {% if u.role == 'admin' %}<span class="muted">Semua bagian</span>
+              {% if u.role in ADMIN %}<span class="muted">Semua bagian</span>
               {% else %}
               <form method="post" action="{{ url_for('pengguna_bagian', user_id=u.id) }}">
                 {{ csrf() }}
@@ -38,6 +38,7 @@
             </td>
             <td class="hide-sm">{{ u.dibuat|tgl }}</td>
             <td class="actions">
+              {% if boleh_kelola(u) %}
               <button class="button button--ghost button--sm" type="button" data-dialog="reset-{{ u.id }}">{{ icon('key') }} Reset</button>
               {% if u.id != user.id %}
               <form class="inline-form" method="post" action="{{ url_for('pengguna_hapus', user_id=u.id) }}" data-confirm="Hapus akun {{ u.username }}? Riwayat yang dicatat atas namanya tetap tersimpan.">
@@ -60,6 +61,7 @@
                   </div>
                 </form>
               </dialog>
+              {% endif %}
             </td>
           </tr>
           {% endfor %}
@@ -89,7 +91,10 @@
         <select class="select" id="role" name="role">
           <option value="staf">Staf — tambah &amp; ubah buku dan file</option>
           <option value="guest">Guest — hanya lihat, tidak bisa mengubah</option>
-          <option value="admin">Admin — juga hapus data &amp; kelola pengguna</option>
+          {% if user.role == 'superadmin' %}
+          <option value="admin">Admin — juga hapus data &amp; kelola staf/guest</option>
+          <option value="superadmin">Super Admin — juga kelola akun admin</option>
+          {% endif %}
         </select>
       </div>
       <div class="field">

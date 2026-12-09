@@ -62,7 +62,7 @@
           <td><div class="nowrap">{{ x.diunggah|tgl(true) }}</div><div class="sub">{{ x.oleh }}</div></td>
           <td class="actions">
             <a class="button button--ghost button--icon" href="{{ url_for('file_unduh', file_id=x.id) }}" title="Unduh" aria-label="Unduh {{ x.nama }}">{{ icon('download') }}</a>
-            {% if user.role == 'admin' %}
+            {% if user.role in ADMIN %}
             <form class="inline-form" method="post" action="{{ url_for('file_hapus', file_id=x.id) }}" data-confirm="Hapus file “{{ x.nama }}”? File akan dihapus permanen dari folder uploads.">
               {{ csrf() }}
               <input type="hidden" name="next" value="{{ request.full_path }}">

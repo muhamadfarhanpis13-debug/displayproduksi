@@ -9,7 +9,7 @@
     <p class="page-sub">{{ b.penulis or 'Penulis belum diisi' }}</p>
   </div>
   <div class="page-actions">
-    {% if user.role == 'admin' %}<button class="button button--danger" type="button" data-dialog="hapus-buku">{{ icon('trash') }} Hapus</button>{% endif %}
+    {% if user.role in ADMIN %}<button class="button button--danger" type="button" data-dialog="hapus-buku">{{ icon('trash') }} Hapus</button>{% endif %}
     {% if boleh_ubah %}<a class="button button--secondary" href="{{ url_for('buku_edit', buku_id=b.id) }}">{{ icon('edit') }} Edit</a>{% endif %}
   </div>
 </div>
@@ -129,7 +129,7 @@
   </div>
 </div>
 
-{% if user.role == 'admin' %}
+{% if user.role in ADMIN %}
 <dialog id="hapus-buku">
   <form class="dialog__body" method="post" action="{{ url_for('buku_hapus', buku_id=b.id) }}">
     {{ csrf() }}

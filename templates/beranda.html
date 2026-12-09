@@ -13,8 +13,8 @@
       <span>Sistem Produksi Buku</span>
     </a>
     <span class="topbar__user"
-      >{{ user.nama }}{% if user.role == 'admin' %}
-      <span class="badge badge--admin">Admin</span>{% elif user.role == 'guest'
+      >{{ user.nama }}{% if user.role in ADMIN %}
+      <span class="badge badge--admin">{{ ROLE[user.role] }}</span>{% elif user.role == 'guest'
       %} <span class="badge">Guest</span>{% endif %}</span
     >
     <form method="post" action="{{ url_for('logout') }}">
@@ -79,7 +79,7 @@
     {% endif %}
   </div>
 
-  {% if user.role == 'admin' %}
+  {% if user.role in ADMIN %}
   <h2 class="home__section">Menu admin</h2>
   <div class="menu-grid menu-grid--4 menu-grid--admin">
     <a class="card menu-card" href="{{ url_for('pengguna') }}">
@@ -116,7 +116,7 @@
       <p class="notice__text muted">Belum ada pengumuman.</p>
       {% endif %}
     </div>
-    {% if user.role == 'admin' %}
+    {% if user.role in ADMIN %}
     <button
       class="button button--ghost button--sm notice__edit"
       type="button"
@@ -129,13 +129,13 @@
 
   <p class="small muted" style="margin-top: 16px">
     Menu lain: <a class="link" href="{{ url_for('file_list') }}">File</a> {% if
-    user.role == 'admin' %} ·
+    user.role in ADMIN %} ·
     <a class="link" href="{{ url_for('pengguna') }}">Pengguna</a>{% endif %} ·
     <a class="link" href="{{ url_for('akun') }}">Akun saya</a>
   </p>
 </main>
 
-{% if user.role == 'admin' %}
+{% if user.role in ADMIN %}
 <dialog id="ubah-pengumuman">
   <form
     class="dialog__body"
