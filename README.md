@@ -59,7 +59,7 @@ py app.py --demo     # isi 15 buku contoh (jika belum ada buku) + 3 akun staf de
                      # syafiikids, darsyafii, pustaka — kata sandi demo123
 ```
 
-Atau klik dua kali **`jalankan.bat`**. Buka http://localhost:5000.
+Atau klik dua kali **`run.bat`**. Buka http://localhost:5000.
 
 Saat pertama kali jalan, database dibuat otomatis beserta akun:
 
@@ -68,11 +68,13 @@ Saat pertama kali jalan, database dibuat otomatis beserta akun:
 
 ## Jalan otomatis saat PC menyala
 
-1. Buka **Task Scheduler** → *Create Task…*
-2. Tab *Triggers* → *New* → **At log on**.
-3. Tab *Actions* → *New* → Program: path lengkap ke `jalankan.bat`; *Start in*: folder aplikasi ini.
+1. Tekan **Win+R**, ketik `shell:startup`, Enter. Folder Startup terbuka.
+2. Klik kanan `run.bat` → *Show more options* → *Create shortcut*, lalu pindahkan shortcut itu ke folder Startup.
+3. Opsional: klik kanan shortcut → *Properties* → *Run* → **Minimized**, supaya jendela server tidak mengganggu.
 
-`jalankan.bat` sekaligus membuka Display setelah server siap (lewat **`display-kiosk.bat`**). Kalau ada layar kedua
+Aplikasi berjalan setelah pengguna **login** ke Windows. Untuk mematikan jalan otomatis, hapus shortcut dari folder Startup.
+
+`run.bat` sekaligus membuka Display setelah server siap (lewat **`display-kiosk.bat`**). Kalau ada layar kedua
 (TV, mode *Extend*), Display tampil layar penuh di sana dengan Chrome (atau Edge). Kalau hanya ada satu layar, Display
 dibuka sebagai tab browser biasa. Tutup layar penuh dengan klik layar Display lalu **Alt+F4**; buka lagi dengan
 menjalankan `display-kiosk.bat`.
@@ -182,7 +184,7 @@ produksi.db          database SQLite (dibuat otomatis)
 uploads/             file yang diunggah, per folder (Naskah, Sampul, ...)
 templates/           halaman HTML (Jinja)
 static/css, js       tampilan & interaksi
-jalankan.bat         menjalankan server + membuka Display
+run.bat              menjalankan server + membuka Display
 display-kiosk.bat    membuka Display layar penuh
 backup.bat           backup database + uploads
 linux/               versi Linux: install.sh (service), jalankan.sh, display-kiosk.sh, backup.sh

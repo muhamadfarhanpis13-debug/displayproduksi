@@ -1,6 +1,6 @@
 @echo off
 rem Menjalankan Sistem Produksi Buku di http://localhost:5000
-rem Pasang di Task Scheduler dengan trigger "At log on" agar jalan otomatis.
+rem Taruh shortcut file ini di folder Startup (Win+R, shell:startup) agar jalan otomatis saat login.
 cd /d "%~dp0"
 title Sistem Produksi Buku
 rem 0.0.0.0 = bisa dibuka dari PC lain di jaringan kantor. Hapus baris ini agar hanya bisa dari PC ini.

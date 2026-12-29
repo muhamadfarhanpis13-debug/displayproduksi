@@ -1,7 +1,7 @@
 @echo off
 rem Membuka halaman Display layar penuh (mode kiosk) untuk monitor produksi.
 rem Kalau ada layar kedua (TV, mode Extend / Win+P), Display dibuka di sana; kalau tidak, di layar utama.
-rem Dijalankan otomatis oleh jalankan.bat dengan argumen "otomatis": tidak dibuka dobel, dan kalau hanya ada
+rem Dijalankan otomatis oleh run.bat dengan argumen "otomatis": tidak dibuka dobel, dan kalau hanya ada
 rem satu layar, Display dibuka sebagai tab browser biasa supaya layar kerja tidak tertutup.
 rem Untuk menutup: klik layar Display, lalu tekan Alt+F4.
 rem Pakai 127.0.0.1, bukan localhost: di Windows localhost dicoba lewat IPv6 dulu sehingga pengecekan kehabisan waktu
