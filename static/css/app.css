@@ -349,6 +349,28 @@ a.dp-item__title:hover { color: var(--color-accent); }
 .kiosk-clock { margin-left: auto; text-align: right; }
 .kiosk-clock__time { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 .kiosk-clock__date { font-size: 13px; color: var(--color-muted); margin-top: 4px; }
+/* Huruf besar agar terbaca dari +-2 meter: 3 buku per bagian di layar 16:9, sisanya digulir otomatis */
+.kiosk .kiosk-clock__time { font-size: 40px; line-height: 1.25; }
+.kiosk .kiosk-clock__date, .kiosk .page-sub, .kiosk .legend { font-size: 18px; }
+.kiosk .page-title { font-size: 32px; }
+.kiosk .pills { display: none; }
+.kiosk .legend { margin: 10px 0 14px; }
+.kiosk .legend i { width: 13px; height: 13px; }
+.kiosk .dp-col__head { padding: 12px 16px; }
+.kiosk .dp-col__title { font-size: 28px; }
+.kiosk .dp-col__pct { font-size: 24px; }
+.kiosk .dp-col__meta { font-size: 18px; }
+.kiosk .stackbar { height: 8px; }
+.kiosk .dp-item { min-height: 168px; display: flex; flex-direction: column; justify-content: center; }
+.kiosk .dp-item__title {
+  font-size: 25px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.kiosk .dp-item .badge { height: 34px; padding: 0 14px; font-size: 18px; flex-shrink: 0; }
+.kiosk .segbar { margin: 12px 0 10px; }
+.kiosk .segbar span { height: 8px; }
+.kiosk .dp-item__meta { font-size: 19px; }
+.kiosk .dp-empty { font-size: 19px; }
 
 /* ---------------------------------------------------------------- Detail buku */
 .grid-2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
